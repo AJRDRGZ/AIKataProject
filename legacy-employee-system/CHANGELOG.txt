@@ -1,0 +1,143 @@
+Employee Management System - Change Log
+Copyright (c) 2009 LegacyCorp Inc.
+======================================
+
+VERSION 1.0 (March 15, 2009)
+-----------------------------
+Initial release of the Employee Management System
+
+NEW FEATURES:
+- Employee CRUD operations (Create, Read, Update, Delete)
+- Department management and assignment
+- Basic payroll calculation with federal and state taxes
+- Employee search functionality by name, SSN, or department  
+- Simple login system with hardcoded credentials
+- Report generation in text format
+- Data export functionality
+- Swing-based desktop GUI interface
+- H2 embedded database integration
+
+TECHNICAL SPECIFICATIONS:
+- Built with Java 6 SDK
+- Uses Swing for user interface components
+- H2 database for data persistence
+- Manual database connection management
+- Properties file configuration
+- Windows batch file for compilation
+
+KNOWN LIMITATIONS:
+- Single-user application (no concurrent access)
+- Limited to Windows operating system
+- Hardcoded file paths throughout application
+- No password encryption or security features
+- Basic error handling with limited user feedback
+- No data validation on user inputs
+- Reports generated synchronously (may freeze UI)
+- No backup or recovery mechanisms
+
+DEVELOPMENT TEAM:
+- Lead Developer: Bob Johnson (bjohnson@legacycorp.com)
+- QA Tester: Sarah Wilson (swilson@legacycorp.com)
+- Database Design: Mike Chen (mchen@legacycorp.com)
+
+FUTURE RELEASES (PLANNED):
+--------------------------------------
+
+VERSION 1.1 (Target: Q2 2009)
+- Bug fixes for reported issues
+- Improved error handling
+- Additional report formats (CSV export)
+- Department statistics dashboard
+
+VERSION 1.2 (Target: Q3 2009)  
+- Performance improvements for large datasets
+- Advanced search filters
+- Employee photo management
+- Payroll history tracking
+
+VERSION 2.0 (Target: Q4 2009)
+- Web-based interface
+- Multi-user support with role-based access
+- Integration with company Active Directory
+- Advanced reporting with charts and graphs
+- Automated backup system
+
+DEVELOPMENT NOTES:
+- Source code follows internal Java coding standards
+- Database schema designed for extensibility
+- GUI components use standard Swing patterns
+- Configuration externalized to properties files
+- Logging implemented with System.out for debugging
+
+BUG TRACKING:
+All bugs and feature requests should be reported to:
+- IT Help Desk (ext. 1234)
+- Email: support@legacycorp.com
+
+TESTING ENVIRONMENT:
+- Windows XP Professional SP3
+- Java 6 Update 13
+- 2GB RAM, Pentium 4 processor
+- Tested with up to 1000 employee records
+
+DEPLOYMENT REQUIREMENTS:
+- Windows XP SP3 or higher
+- Java Runtime Environment 6.0+
+- Administrative privileges for installation
+- Minimum 512MB available memory
+- 100MB free disk space
+
+SECURITY CONSIDERATIONS:
+- Application stores passwords in plain text
+- Database file is unencrypted
+- No audit trail or access logging
+- SSN data stored without encryption
+- File system access not restricted
+
+BACKUP RECOMMENDATIONS:
+- Manually backup data\ directory weekly
+- Copy configuration files before changes
+- Export employee data monthly as precaution
+- Keep installation media for recovery
+
+LICENSE INFORMATION:
+This software is proprietary to LegacyCorp Inc.
+Distribution outside the organization is prohibited.
+All rights reserved.
+
+====================================================================
+
+INTERNAL DEVELOPMENT LOG:
+-------------------------
+
+2009-01-15: Project started, initial requirements gathering
+2009-01-22: Database schema design completed
+2009-01-30: Basic employee entity classes implemented
+2009-02-05: GUI mockups approved by management
+2009-02-12: Database connectivity established
+2009-02-20: Employee CRUD operations completed
+2009-02-25: Login system implemented (basic authentication)
+2009-03-02: Payroll calculation logic added
+2009-03-06: Report generation functionality completed
+2009-03-10: Search feature implemented
+2009-03-12: Initial testing phase completed
+2009-03-13: Bug fixes and UI improvements
+2009-03-14: Documentation and build scripts created
+2009-03-15: Version 1.0 released to production
+
+DEVELOPER NOTES:
+- Some features were simplified due to time constraints
+- Error handling is minimal but functional
+- Code could benefit from refactoring in future versions
+- Performance not optimized for large datasets
+- Security features postponed to version 1.1
+
+POST-RELEASE ISSUES (Updated as needed):
+- Users report application freezing during large reports
+- Login case sensitivity causes confusion
+- File path issues on some Vista systems
+- Database corruption on unexpected shutdown
+- Memory usage increases over time (possible leak)
+
+====================================================================
+Last updated: March 15, 2009 by Bob Johnson

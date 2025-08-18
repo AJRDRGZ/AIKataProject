@@ -1,0 +1,11 @@
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\DatabaseManager.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\Department.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\Employee.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\EmployeeManager.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\Main.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\GUI\EmployeePanel.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\GUI\LoginDialog.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\GUI\MainFrame.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\Reports\PayrollReport.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\Utils\Calculator.java
+C:\Users\burge\OneDrive\Desktop\Shane Code\KataTake2\legacy-employee-system\src\com\company\legacy\Utils\FileHelper.java
