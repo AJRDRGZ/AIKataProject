@@ -11,6 +11,7 @@ package com.company.legacy.GUI;
 
 import com.company.legacy.*;
 import javax.swing.*;
+import javax.swing.event.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.ArrayList;
@@ -25,6 +26,7 @@ public class MainFrame extends JFrame {
     private JToolBar toolBar;
     private JTabbedPane mainTabbedPane;
     private EmployeePanel employeePanel;
+    private DepartmentPanel departmentPanel;
     private JTextArea statusArea;
     
     // Status bar
@@ -49,7 +51,7 @@ public class MainFrame extends JFrame {
         
         // Show loading message
         updateStatus("Application loaded. Welcome " + username);
-        
+
         // Load initial data on UI thread (blocks UI)
         loadInitialData();
     }
@@ -57,6 +59,7 @@ public class MainFrame extends JFrame {
     private void initializeComponents() {
         mainTabbedPane = new JTabbedPane();
         employeePanel = new EmployeePanel(empManager);
+        departmentPanel = new DepartmentPanel(empManager);
         statusArea = new JTextArea(5, 50);
         statusArea.setEditable(false);
         statusArea.setBackground(Color.LIGHT_GRAY);
@@ -209,11 +212,23 @@ public class MainFrame extends JFrame {
         
         // Add tabs
         mainTabbedPane.addTab("Employees", employeePanel);
+        mainTabbedPane.addTab("Departments", departmentPanel);
         
-        // Create a simple department tab (placeholder)
-        JPanel deptPanel = new JPanel();
-        deptPanel.add(new JLabel("Department management coming soon..."));
-        mainTabbedPane.addTab("Departments", deptPanel);
+        // Add tab change listener to load department data when tab is clicked
+        mainTabbedPane.addChangeListener(new javax.swing.event.ChangeListener() {
+            private boolean departmentDataLoaded = false;
+            
+            public void stateChanged(javax.swing.event.ChangeEvent e) {
+                int selectedTab = mainTabbedPane.getSelectedIndex();
+                if (selectedTab == 1 && !departmentDataLoaded) { // Departments tab
+                    departmentDataLoaded = true;
+                    // Load department data on UI thread - this will block the interface
+                    updateStatus("Loading departments (this may take several minutes)...");
+                    departmentPanel.loadDepartmentData();
+                    updateStatus("Departments loaded");
+                }
+            }
+        });
         
         // Add status area
         JScrollPane statusScroll = new JScrollPane(statusArea);
@@ -254,7 +269,7 @@ public class MainFrame extends JFrame {
             Thread.sleep(2000); // Simulate slow loading
             
             // Load some test data if database is empty
-            ArrayList<Employee> employees = empManager.searchEmployees("", "name");
+            ArrayList<Employee> employees = empManager.getAllEmployees();
             if (employees.size() == 0) {
                 createTestData();
             }
@@ -282,11 +297,34 @@ public class MainFrame extends JFrame {
             empManager.addNewEmployee("Bob", "Johnson", "555-12-3456", 50000, 
                                     "HR", "06/10/2007", "", "", "", "", 
                                     "Specialist", false, 3);
-                                    
-            statusArea.append("Test data created\n");
+
+            // Add employees with apostrophes to test SQL injection vulnerability
+            empManager.addNewEmployee("Sean", "O'Brian", "404-04-0404", 62000, 
+                                    "Engineering", "09/12/2008", "", "", "", "", 
+                                    "Developer", false, 2);
+            
+            empManager.addNewEmployee("Patrick", "O'Malley", "505-05-0505", 58000, 
+                                    "Sales", "01/08/2009", "", "", "", "", 
+                                    "Sales Rep", false, 1);
+            
+            empManager.addNewEmployee("Bridget", "O'Sullivan", "606-06-0606", 67000, 
+                                    "Marketing", "11/22/2007", "", "", "", "", 
+                                    "Marketing Specialist", false, 3);
+            
+            empManager.addNewEmployee("Michael", "D'Angelo", "707-07-0707", 71000, 
+                                    "Finance", "04/30/2008", "", "", "", "", 
+                                    "Accountant", false, 2);
+            
+            empManager.addNewEmployee("Alice", "Williams", "111-22-3333", 95000, 
+                                    "Engineering", "11/05/2008", "", "", "", "", 
+                                    "Senior Developer", false, 3);
+            
+            empManager.addNewEmployee("Charlie", "Brown", "444-55-6666", 55000, 
+                                    "Sales", "02/14/2009", "", "", "", "", 
+                                    "Sales Associate", false, 1);
             
         } catch (Exception e) {
-            statusArea.append("Error creating test data: " + e.getMessage() + "\n");
+            e.printStackTrace();
         }
     }
     

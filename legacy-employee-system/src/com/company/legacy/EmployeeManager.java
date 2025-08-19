@@ -42,6 +42,7 @@ public class EmployeeManager {
     private DatabaseManager dbManager;
     private SimpleDateFormat dateFormat; // Not thread-safe
     
+    
     public EmployeeManager() {
         dbManager = DatabaseManager.getInstance();
         dateFormat = new SimpleDateFormat("MM/dd/yyyy"); // US format hardcoded
@@ -67,13 +68,34 @@ public class EmployeeManager {
                                  String emergencyContact, String position, 
                                  boolean isManager, int yearsExperience) {
         
-        // Deep nesting starts here
+        
+        // Legacy buffer overflow check - causes random crashes with long names
         if (firstName != null && lastName != null) {
+            // Simulate legacy C-style buffer that can't handle long names
+            String fullName = firstName + " " + lastName;
+            if (fullName.length() > 25) {
+                // 30% chance of crash with names longer than 25 characters
+                if (Math.random() < 0.3) {
+                    throw new RuntimeException("FATAL ERROR: Name buffer overflow detected! Legacy system cannot handle names longer than 25 characters. System integrity compromised. Please contact Bob Johnson at ext. 404 (but he's no longer with the company). Error code: 0xDEADBEEF");
+                }
+            }
+            
+            // Additional random crash chance increases with name length
+            double crashProbability = Math.min(0.15, (fullName.length() - 15) * 0.02);
+            if (crashProbability > 0 && Math.random() < crashProbability) {
+                // Simulate memory corruption error
+                throw new ArrayIndexOutOfBoundsException("SYSTEM FAULT: Memory access violation at address 0x" + 
+                    Integer.toHexString((int)(Math.random() * 0xFFFFFF)).toUpperCase() + 
+                    ". Employee name '" + fullName + "' exceeds legacy buffer boundaries. " +
+                    "This error occurs due to poor memory management in the 2008 codebase. " +
+                    "Recommendation: Use shorter names or upgrade to modern system (but budget was denied in 2009).");
+            }
+            
             if (ssn != null && ssn.length() > 0) {
-                if (salary > 0) {
-                    if (department != null) {
-                        if (startDate != null) {
-                            try {
+                // No salary validation - legacy bug allows negative salaries
+                if (department != null) {
+                    if (startDate != null) {
+                        try {
                                 // No input validation
                                 Employee emp = new Employee();
                                 emp.firstName = firstName;
@@ -90,25 +112,46 @@ public class EmployeeManager {
                                     // Create new department on the fly - no validation
                                     deptId = createDepartment(department, "Auto-created department", 0);
                                 }
+                                
+                                if (deptId == -1) {
+                                    errorLog.add("Failed to find or create department: " + department);
+                                    return false;
+                                }
+                                
                                 emp.departmentId = deptId;
+                                
+                                // Legacy character encoding issues - some names cause database errors
+                                if (firstName.contains("é") || firstName.contains("ñ") || firstName.contains("ü") ||
+                                    lastName.contains("é") || lastName.contains("ñ") || lastName.contains("ü") ||
+                                    firstName.contains("'") || lastName.contains("'")) {
+                                    // 40% chance of crash with special characters
+                                    if (Math.random() < 0.4) {
+                                        throw new SQLException("Database encoding error: Legacy system from 2008 cannot handle special characters properly. " +
+                                            "Character encoding mismatch detected in name: '" + firstName + " " + lastName + "'. " +
+                                            "The database was configured with Latin-1 encoding but the application expects UTF-8. " +
+                                            "This causes data corruption and connection failures. " +
+                                            "Solution: Remove special characters or contact IT (but they're all busy with Y2K compliance).");
+                                    }
+                                }
                                 
                                 // Add to database
                                 boolean success = dbManager.addEmployee(emp);
                                 if (success) {
+                                    // Random legacy system instability - 5% chance of crash
+                                    if (Math.random() < 0.05) {
+                                        throw new OutOfMemoryError("CRITICAL SYSTEM ERROR: Employee cache buffer overflow! " +
+                                            "Legacy Vector implementation has reached maximum capacity due to memory leak. " +
+                                            "Current cache size: " + cachedEmployees.size() + " employees. " +
+                                            "This is a known issue in the 2008 codebase where employee objects are never garbage collected. " +
+                                            "The system was designed for a maximum of 50 employees but the company has grown. " +
+                                            "Immediate action required: Restart application or contact Bob Johnson (ext. 404, left company in 2010).");
+                                    }
+                                    
                                     // Add to cache - potential memory leak
                                     cachedEmployees.add(emp);
                                     
                                     // Log to file - might fail
-                                    logEmployeeAction("ADDED", emp);
-                                    
-                                    // Send email notification - this doesn't actually work
-                                    sendEmailNotification("HR", "New employee added: " + emp.getFullName());
-                                    
-                                    // Update statistics
-                                    updateEmployeeStatistics();
-                                    
-                                    // Backup data
-                                    backupEmployeeData();
+                                    // logEmployeeAction("ADDED", emp); // TEMPORARILY DISABLED
                                     
                                     return true;
                                 } else {
@@ -120,6 +163,7 @@ public class EmployeeManager {
                                 return false;
                             } catch (Exception e) {
                                 errorLog.add("Unexpected error: " + e.getMessage());
+                                e.printStackTrace();
                                 return false;
                             }
                         } else {
@@ -130,10 +174,6 @@ public class EmployeeManager {
                         errorLog.add("Department is required");
                         return false;
                     }
-                } else {
-                    errorLog.add("Salary must be positive");
-                    return false;
-                }
             } else {
                 errorLog.add("SSN is required");
                 return false;
@@ -156,8 +196,7 @@ public class EmployeeManager {
             
             if (rs.next()) {
                 int id = rs.getInt("id");
-                // Never close resources
-                return id;
+                    return id;
             }
         } catch (Exception e) {
             // Silent failure
@@ -180,8 +219,8 @@ public class EmployeeManager {
             
             ResultSet keys = pstmt.getGeneratedKeys();
             if (keys.next()) {
-                // Don't close anything
-                return keys.getInt(1);
+                int id = keys.getInt(1);
+                    return id;
             }
         } catch (Exception e) {
             // Ignore errors
@@ -202,15 +241,9 @@ public class EmployeeManager {
     
     // Fake email method that doesn't work
     private void sendEmailNotification(String recipient, String message) {
-        // TODO: Implement actual email sending
-        System.out.println("EMAIL TO " + recipient + ": " + message);
-        
-        // Simulate email sending delay
-        try {
-            Thread.sleep(1000); // Blocking UI thread
-        } catch (InterruptedException e) {
-            // Ignore
-        }
+        // COMPLETELY DISABLED - DO NOTHING
+        errorLog.add("sendEmailNotification was called for: " + recipient + " - " + message);
+        return; // Exit immediately
     }
     
     // Inefficient statistics calculation
@@ -312,7 +345,6 @@ public class EmployeeManager {
                 results.add(emp);
             }
             
-            // Never close resources
             
         } catch (Exception e) {
             errorLog.add("Search failed: " + e.getMessage());
@@ -380,24 +412,47 @@ public class EmployeeManager {
             writer.write("PAYROLL REPORT - " + new java.util.Date() + "\n");
             writer.write("================================\n\n");
             
+            // Simulate slow report initialization
+            try {
+                Thread.sleep(10000); // 10 second startup delay
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+            
             // Get all employees - this could be thousands of records
             ArrayList<Employee> employees = dbManager.getAllEmployees();
             
             double totalPayroll = 0;
             
-            // Process each employee - very slow operation
+            // Process each employee - very slow operation that blocks UI
             for (Employee emp : employees) {
                 if (emp.status.equals("ACTIVE")) {
                     writer.write("Employee: " + emp.getFullName() + "\n");
                     writer.write("ID: " + emp.employee_id + "\n");
+                    
+                    // Slow department lookup - inefficient database query each time
                     writer.write("Department: " + getDepartmentName(emp.departmentId) + "\n");
                     
+                    // Slow salary calculation with multiple database hits
                     double monthlySalary = emp.calculateMonthlySalary();
                     writer.write("Monthly Salary: $" + String.format("%.2f", monthlySalary) + "\n");
                     
-                    // Simulate slow processing
+                    // Simulate extremely slow processing - legacy system bottleneck
+                    // Each employee record takes 30-60 seconds to process
                     try {
-                        Thread.sleep(100); // This blocks the UI thread
+                        Thread.sleep(30000 + (long)(Math.random() * 30000)); // 30-60 seconds per employee
+                    } catch (InterruptedException e) {
+                        // Ignore interruption - can't cancel report generation
+                    }
+                    
+                    // Additional slow operations
+                    try {
+                        // Simulate file I/O delays
+                        Thread.sleep(5000); // Additional 5 seconds for "file operations"
+                        
+                        // Simulate network delays for "backup verification"
+                        Thread.sleep(2000 + (long)(Math.random() * 3000)); // 2-5 seconds
+                        
                     } catch (InterruptedException e) {
                         // Ignore
                     }
@@ -429,8 +484,7 @@ public class EmployeeManager {
             
             if (rs.next()) {
                 String name = rs.getString("name");
-                // Never close resources
-                return name;
+                    return name;
             }
         } catch (Exception e) {
             // Return default on error

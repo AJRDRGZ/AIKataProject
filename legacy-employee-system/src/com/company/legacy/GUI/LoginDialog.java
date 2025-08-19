@@ -123,7 +123,7 @@ public class LoginDialog extends JDialog {
         } else {
             // Failed login
             JOptionPane.showMessageDialog(this,
-                "Invalid username or password.\nTry: admin/password123",
+                "Invalid credentials",
                 "Login Failed", JOptionPane.ERROR_MESSAGE);
                 
             // Clear fields and focus username

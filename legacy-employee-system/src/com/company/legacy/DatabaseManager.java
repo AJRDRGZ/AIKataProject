@@ -66,11 +66,37 @@ public class DatabaseManager {
             
             stmt.executeUpdate(createDepartmentsTable);
             
+            // Create basic departments if they don't exist
+            createBasicDepartments(stmt);
+            
             // Never close statement - resource leak
             
         } catch (Exception e) {
             System.out.println("Database initialization failed: " + e.getMessage());
             // Swallow exception - bad practice
+        }
+    }
+    
+    // Create basic departments for test data
+    private void createBasicDepartments(Statement stmt) {
+        try {
+            // Check if departments already exist
+            ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM departments");
+            rs.next();
+            int count = rs.getInt(1);
+            
+            if (count == 0) {
+                // Insert basic departments
+                stmt.executeUpdate("INSERT INTO departments (name, description, manager_id) VALUES " +
+                                 "('Engineering', 'Software development and IT', 0), " +
+                                 "('Marketing', 'Marketing and customer relations', 0), " +
+                                 "('HR', 'Human resources', 0), " +
+                                 "('Sales', 'Sales and business development', 0), " +
+                                 "('Finance', 'Accounting and financial planning', 0), " +
+                                 "('General', 'General administrative tasks', 0)");
+            }
+        } catch (Exception e) {
+            // Silent failure - another intentional bug
         }
     }
     
