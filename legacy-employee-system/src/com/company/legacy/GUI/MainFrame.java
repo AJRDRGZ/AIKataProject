@@ -223,10 +223,9 @@ public class MainFrame extends JFrame {
                 int selectedTab = mainTabbedPane.getSelectedIndex();
                 if (selectedTab == 1 && !departmentDataLoaded) { // Departments tab
                     departmentDataLoaded = true;
-                    // Load department data on UI thread - this will block the interface
-                    updateStatus("Loading departments (this may take several minutes)...");
-                    departmentPanel.loadDepartmentData();
-                    updateStatus("Departments loaded");
+                    // Load department data asynchronously - won't block the interface
+                    updateStatus("Loading departments...");
+                    departmentPanel.loadDepartmentDataAsync();
                 }
             }
         });

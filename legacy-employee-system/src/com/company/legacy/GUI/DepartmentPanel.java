@@ -59,8 +59,8 @@ public class DepartmentPanel extends JPanel {
         JButton refreshButton = new JButton("Refresh Departments");
         refreshButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
-                // Refresh on UI thread - blocks interface
-                loadDepartmentData();
+                // Load data in background to avoid blocking UI
+                loadDepartmentDataAsync();
             }
         });
         topPanel.add(refreshButton);
@@ -80,71 +80,99 @@ public class DepartmentPanel extends JPanel {
         add(summaryScroll, BorderLayout.SOUTH);
     }
     
-    // Extremely slow department loading with N+1 query problem
+    /**
+     * Legacy method - now delegates to async loading
+     */
     public void loadDepartmentData() {
-        statusLabel.setText("Loading departments...");
-        tableModel.setRowCount(0);
-        summaryArea.setText("Loading department summary...\n");
-        
+        loadDepartmentDataAsync();
+    }
+
+    /**
+     * Async department loading using SwingWorker to avoid blocking UI
+     */
+    public void loadDepartmentDataAsync() {
+        SwingWorker<Void, String> worker = new SwingWorker<Void, String>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                publish("Loading departments...");
+
+                // Single efficient query instead of N+1 queries
+                loadDepartmentDataEfficiently();
+
+                return null;
+            }
+
+            @Override
+            protected void process(java.util.List<String> chunks) {
+                for (String message : chunks) {
+                    statusLabel.setText(message);
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get(); // Check for exceptions
+                    statusLabel.setText("Departments loaded successfully");
+                } catch (Exception e) {
+                    statusLabel.setText("Error loading departments: " + e.getMessage());
+                    summaryArea.append("ERROR: " + e.getMessage() + "\n");
+                    e.printStackTrace();
+                }
+            }
+        };
+
+        worker.execute();
+    }
+
+    /**
+     * Efficient department loading with single JOIN query
+     */
+    private void loadDepartmentDataEfficiently() {
+        // Clear existing data on UI thread
+        SwingUtilities.invokeLater(new Runnable() {
+            public void run() {
+                tableModel.setRowCount(0);
+                summaryArea.setText("Loading department summary...\n");
+            }
+        });
+
+        Connection conn = null;
+        PreparedStatement stmt = null;
+        ResultSet rs = null;
+
         try {
-            // Simulate initial loading delay
-            Thread.sleep(5000); // 5 second delay just to start
-            
-            Connection conn = DriverManager.getConnection("jdbc:h2:./data/employees", "sa", "");
-            Statement stmt = conn.createStatement();
-            
-            // Get all departments
-            ResultSet deptRs = stmt.executeQuery("SELECT * FROM departments ORDER BY name");
-            
+            conn = DriverManager.getConnection("jdbc:h2:./data/employees", "sa", "");
+
+            // Single efficient query using JOIN and GROUP BY
+            String sql = "SELECT " +
+                        "d.id, d.name, d.description, " +
+                        "COUNT(e.employee_id) AS employee_count, " +
+                        "COALESCE(SUM(e.salary), 0) AS total_payroll, " +
+                        "COALESCE(AVG(e.salary), 0) AS avg_salary " +
+                        "FROM departments d " +
+                        "LEFT JOIN employees e ON d.id = e.department_id AND e.status = 'ACTIVE' " +
+                        "GROUP BY d.id, d.name, d.description " +
+                        "ORDER BY d.name";
+
+            stmt = conn.prepareStatement(sql);
+            rs = stmt.executeQuery();
+
             int totalDepartments = 0;
             double grandTotalPayroll = 0;
-            
-            while (deptRs.next()) {
+            final StringBuilder summaryBuilder = new StringBuilder();
+
+            while (rs.next()) {
                 totalDepartments++;
-                int deptId = deptRs.getInt("id");
-                String deptName = deptRs.getString("name");
-                String description = deptRs.getString("description");
-                
-                statusLabel.setText("Processing department: " + deptName);
-                summaryArea.append("Processing " + deptName + "...\n");
-                
-                // N+1 Query Problem: Separate query for each department
-                // This is extremely inefficient and blocks the UI
-                
-                // Query 1: Count employees (slow)
-                Thread.sleep(2000); // Simulate slow network/database
-                Statement empCountStmt = conn.createStatement();
-                ResultSet countRs = empCountStmt.executeQuery(
-                    "SELECT COUNT(*) FROM employees WHERE department_id = " + deptId + " AND status = 'ACTIVE'");
-                countRs.next();
-                int employeeCount = countRs.getInt(1);
-                
-                // Query 2: Sum salaries (slow)  
-                Thread.sleep(2000); // More delays
-                Statement salaryStmt = conn.createStatement();
-                ResultSet salaryRs = salaryStmt.executeQuery(
-                    "SELECT SUM(salary), AVG(salary) FROM employees WHERE department_id = " + deptId + " AND status = 'ACTIVE'");
-                salaryRs.next();
-                double totalPayroll = salaryRs.getDouble(1);
-                double avgSalary = salaryRs.getDouble(2);
-                
-                // Query 3: Get individual employee details (very slow)
-                Thread.sleep(3000); // Even more delays
-                Statement empStmt = conn.createStatement();
-                ResultSet empRs = empStmt.executeQuery(
-                    "SELECT first_name, last_name, salary FROM employees WHERE department_id = " + deptId + " AND status = 'ACTIVE'");
-                
-                // Process each employee individually - more N+1 problems
-                StringBuilder employeeDetails = new StringBuilder();
-                while (empRs.next()) {
-                    Thread.sleep(500); // Delay per employee
-                    employeeDetails.append(empRs.getString("first_name") + " " + 
-                                         empRs.getString("last_name") + " ($" + 
-                                         String.format("%.0f", empRs.getDouble("salary")) + "), ");
-                }
-                
-                // Add row to table
-                Object[] row = {
+                int deptId = rs.getInt("id");
+                String deptName = rs.getString("name");
+                String description = rs.getString("description");
+                int employeeCount = rs.getInt("employee_count");
+                double totalPayroll = rs.getDouble("total_payroll");
+                double avgSalary = rs.getDouble("avg_salary");
+
+                // Create table row
+                final Object[] row = {
                     deptId,
                     deptName,
                     description,
@@ -152,46 +180,51 @@ public class DepartmentPanel extends JPanel {
                     "$" + String.format("%.2f", totalPayroll),
                     "$" + String.format("%.2f", avgSalary)
                 };
-                tableModel.addRow(row);
-                
-                // Update summary with detailed info
-                summaryArea.append("Department: " + deptName + "\n");
-                summaryArea.append("  Employees: " + employeeCount + "\n");
-                summaryArea.append("  Total Payroll: $" + String.format("%.2f", totalPayroll) + "\n");
-                summaryArea.append("  Average Salary: $" + String.format("%.2f", avgSalary) + "\n");
-                if (employeeDetails.length() > 0) {
-                    summaryArea.append("  Staff: " + employeeDetails.toString() + "\n");
-                }
-                summaryArea.append("\n");
-                
+
+                // Update UI on EDT
+                SwingUtilities.invokeLater(new Runnable() {
+                    public void run() {
+                        tableModel.addRow(row);
+                    }
+                });
+
+                // Build summary
+                summaryBuilder.append("Department: ").append(deptName).append("\n");
+                summaryBuilder.append("  Employees: ").append(employeeCount).append("\n");
+                summaryBuilder.append("  Total Payroll: $").append(String.format("%.2f", totalPayroll)).append("\n");
+                summaryBuilder.append("  Average Salary: $").append(String.format("%.2f", avgSalary)).append("\n\n");
+
                 grandTotalPayroll += totalPayroll;
-                
-                // Force UI update to show "progress" (still blocks)
-                repaint();
-                
-                // Additional artificial delays to simulate "complex calculations"
-                Thread.sleep(1000 + (long)(Math.random() * 2000)); // 1-3 seconds per department
-                
-                // Never close any of the statements or result sets - resource leaks
             }
-            
+
             // Final summary
-            summaryArea.append("=== SUMMARY ===\n");
-            summaryArea.append("Total Departments: " + totalDepartments + "\n");
-            summaryArea.append("Grand Total Payroll: $" + String.format("%.2f", grandTotalPayroll) + "\n");
-            
-            statusLabel.setText("Departments loaded (" + totalDepartments + " departments)");
-            
-            // Never close main connection - resource leak
-            
-        } catch (Exception e) {
-            statusLabel.setText("Error loading departments: " + e.getMessage());
-            summaryArea.append("ERROR: " + e.getMessage() + "\n");
-            e.printStackTrace();
+            summaryBuilder.append("=== SUMMARY ===\n");
+            summaryBuilder.append("Total Departments: ").append(totalDepartments).append("\n");
+            summaryBuilder.append("Grand Total Payroll: $").append(String.format("%.2f", grandTotalPayroll)).append("\n");
+
+            // Update summary on EDT
+            final String finalSummary = summaryBuilder.toString();
+            SwingUtilities.invokeLater(new Runnable() {
+                public void run() {
+                    summaryArea.setText(finalSummary);
+                }
+            });
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error: " + e.getMessage(), e);
+        } finally {
+            // Properly close resources
+            try {
+                if (rs != null) rs.close();
+                if (stmt != null) stmt.close();
+                if (conn != null) conn.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
         }
     }
-    
+
     public void refreshDepartments() {
-        loadDepartmentData();
+        loadDepartmentDataAsync();
     }
 }
