@@ -43,10 +43,20 @@ public class PayrollReport {
     }
     
     /**
-     * Generate complete payroll report
-     * BUG: Blocks UI thread for long time
-     * BUG: No progress reporting
-     * BUG: Creates huge reports without pagination
+     * Progress callback interface for report generation
+     */
+    public interface ProgressCallback {
+        void updateProgress(String message, int progress, int total);
+    }
+
+    private ProgressCallback progressCallback;
+
+    public void setProgressCallback(ProgressCallback callback) {
+        this.progressCallback = callback;
+    }
+
+    /**
+     * Generate complete payroll report with progress tracking
      */
     public boolean generateCompleteReport(String outputPath) {
         try {
@@ -58,35 +68,44 @@ public class PayrollReport {
             
             // Get all employees - potentially thousands
             ArrayList<Employee> employees = empManager.getAllEmployees();
-            
+
+            if (progressCallback != null) {
+                progressCallback.updateProgress("Loaded " + employees.size() + " employees", 0, employees.size());
+            }
+
             writer.println("EMPLOYEE PAYROLL DETAILS");
             writer.print("=");
             for (int i = 0; i < 80; i++) writer.print("=");
             writer.println();
             writer.println();
-            
+
             double totalPayroll = 0;
             double totalTax = 0;
             int activeEmployees = 0;
-            
-            // Process each employee - very slow
+            int processedCount = 0;
+
+            // Process each employee with progress tracking
             for (Employee emp : employees) {
                 if (emp != null && "ACTIVE".equals(emp.status)) {
-                    // Simulate slow processing
-                    try {
-                        Thread.sleep(50); // Blocks UI thread
-                    } catch (InterruptedException e) {
-                        // Ignore interruption
+                    // Report progress every 10 employees
+                    if (processedCount % 10 == 0 && progressCallback != null) {
+                        progressCallback.updateProgress("Processing employee: " + emp.getFullName(),
+                                                      processedCount, employees.size());
                     }
-                    
+
                     // Generate employee payroll details
                     PayrollDetail detail = calculateEmployeePayroll(emp);
                     writeEmployeeDetail(writer, emp, detail);
-                    
+
                     totalPayroll += detail.netPay;
                     totalTax += detail.totalTax;
                     activeEmployees++;
                 }
+                processedCount++;
+            }
+
+            if (progressCallback != null) {
+                progressCallback.updateProgress("Finalizing report...", employees.size(), employees.size());
             }
             
             // Write summary

@@ -15,6 +15,7 @@ import javax.swing.event.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.ArrayList;
+import java.io.File;
 
 public class MainFrame extends JFrame {
     
@@ -436,24 +437,59 @@ public class MainFrame extends JFrame {
     }
     
     private void generatePayrollReport() {
-        updateStatus("Generating payroll report...");
-        
-        // Block UI thread
-        try {
-            String reportPath = "C:\\temp\\payroll_report_" + System.currentTimeMillis() + ".txt";
-            empManager.generatePayrollReport(reportPath);
-            
-            updateStatus("Report generated: " + reportPath);
-            
-            JOptionPane.showMessageDialog(this, 
-                "Payroll report generated:\n" + reportPath, 
-                "Report Complete", JOptionPane.INFORMATION_MESSAGE);
-                
-        } catch (Exception e) {
-            updateStatus("Report generation failed: " + e.getMessage());
-            JOptionPane.showMessageDialog(this, "Report generation failed: " + e.getMessage(), 
-                                        "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        updateStatus("Starting payroll report generation...");
+
+        // Use SwingWorker to avoid blocking UI thread
+        SwingWorker<String, String> worker = new SwingWorker<String, String>() {
+            @Override
+            protected String doInBackground() throws Exception {
+                String reportPath = System.getProperty("java.io.tmpdir") +
+                                  File.separator + "payroll_report_" +
+                                  System.currentTimeMillis() + ".txt";
+
+                publish("Initializing report generation...");
+
+                // Set up progress callback for detailed reporting
+                com.company.legacy.Reports.PayrollReport.ProgressCallback callback =
+                    new com.company.legacy.Reports.PayrollReport.ProgressCallback() {
+                        @Override
+                        public void updateProgress(String message, int progress, int total) {
+                            publish("Progress: " + message + " (" + progress + "/" + total + ")");
+                        }
+                    };
+
+                empManager.generatePayrollReportWithProgress(reportPath, callback);
+
+                return reportPath;
+            }
+
+            @Override
+            protected void process(java.util.List<String> chunks) {
+                for (String message : chunks) {
+                    updateStatus(message);
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    String reportPath = get();
+                    updateStatus("Report generated successfully: " + reportPath);
+
+                    JOptionPane.showMessageDialog(MainFrame.this,
+                        "Payroll report generated:\n" + reportPath,
+                        "Report Complete", JOptionPane.INFORMATION_MESSAGE);
+
+                } catch (Exception e) {
+                    updateStatus("Report generation failed: " + e.getMessage());
+                    JOptionPane.showMessageDialog(MainFrame.this,
+                        "Report generation failed: " + e.getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+
+        worker.execute();
     }
     
     private void showAboutDialog() {

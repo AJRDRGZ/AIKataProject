@@ -409,75 +409,20 @@ public class EmployeeManager {
         return 0.0;
     }
     
-    // Report generation method that blocks UI thread
+    // Improved report generation using PayrollReport class
     public void generatePayrollReport(String outputPath) {
-        try {
-            File reportFile = new File(outputPath);
-            FileWriter writer = new FileWriter(reportFile);
-            
-            writer.write("PAYROLL REPORT - " + new java.util.Date() + "\n");
-            writer.write("================================\n\n");
-            
-            // Simulate slow report initialization
-            try {
-                Thread.sleep(10000); // 10 second startup delay
-            } catch (InterruptedException e) {
-                // Ignore
-            }
-            
-            // Get all employees - this could be thousands of records
-            ArrayList<Employee> employees = dbManager.getAllEmployees();
-            
-            double totalPayroll = 0;
-            
-            // Process each employee - very slow operation that blocks UI
-            for (Employee emp : employees) {
-                if (emp.status.equals("ACTIVE")) {
-                    writer.write("Employee: " + emp.getFullName() + "\n");
-                    writer.write("ID: " + emp.employee_id + "\n");
-                    
-                    // Slow department lookup - inefficient database query each time
-                    writer.write("Department: " + getDepartmentName(emp.departmentId) + "\n");
-                    
-                    // Slow salary calculation with multiple database hits
-                    double monthlySalary = emp.calculateMonthlySalary();
-                    writer.write("Monthly Salary: $" + String.format("%.2f", monthlySalary) + "\n");
-                    
-                    // Simulate extremely slow processing - legacy system bottleneck
-                    // Each employee record takes 30-60 seconds to process
-                    try {
-                        Thread.sleep(30000 + (long)(Math.random() * 30000)); // 30-60 seconds per employee
-                    } catch (InterruptedException e) {
-                        // Ignore interruption - can't cancel report generation
-                    }
-                    
-                    // Additional slow operations
-                    try {
-                        // Simulate file I/O delays
-                        Thread.sleep(5000); // Additional 5 seconds for "file operations"
-                        
-                        // Simulate network delays for "backup verification"
-                        Thread.sleep(2000 + (long)(Math.random() * 3000)); // 2-5 seconds
-                        
-                    } catch (InterruptedException e) {
-                        // Ignore
-                    }
-                    
-                    totalPayroll += monthlySalary;
-                    writer.write("\n");
-                }
-            }
-            
-            writer.write("TOTAL MONTHLY PAYROLL: $" + String.format("%.2f", totalPayroll) + "\n");
-            
-            writer.close();
-            
-            // Log successful report generation
-            logEmployeeAction("REPORT_GENERATED", null);
-            
-        } catch (Exception e) {
-            errorLog.add("Report generation failed: " + e.getMessage());
-        }
+        com.company.legacy.Reports.PayrollReport payrollReport =
+            new com.company.legacy.Reports.PayrollReport(this);
+        payrollReport.generateCompleteReport(outputPath);
+    }
+
+    // Method to allow setting progress callback for reports
+    public void generatePayrollReportWithProgress(String outputPath,
+            com.company.legacy.Reports.PayrollReport.ProgressCallback callback) {
+        com.company.legacy.Reports.PayrollReport payrollReport =
+            new com.company.legacy.Reports.PayrollReport(this);
+        payrollReport.setProgressCallback(callback);
+        payrollReport.generateCompleteReport(outputPath);
     }
     
     // Helper method with resource leak
