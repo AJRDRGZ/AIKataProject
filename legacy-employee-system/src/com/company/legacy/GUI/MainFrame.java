@@ -114,6 +114,7 @@ public class MainFrame extends JFrame {
         
         JMenuItem refreshItem = new JMenuItem("Refresh Data");
         JMenuItem debugItem = new JMenuItem("Debug Info");
+        JMenuItem fixSalariesItem = new JMenuItem("Fix Negative Salaries");
         JMenuItem stuffItem = new JMenuItem("Do Stuff"); // Mystery menu item
         
         refreshItem.addActionListener(new ActionListener() {
@@ -132,16 +133,45 @@ public class MainFrame extends JFrame {
                 updateStatus("Debug info printed to console");
             }
         });
-        
+
+        fixSalariesItem.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                int result = JOptionPane.showConfirmDialog(MainFrame.this,
+                    "This will fix any negative salary records by converting them to positive values.\n" +
+                    "Are you sure you want to proceed?",
+                    "Fix Negative Salaries", JOptionPane.YES_NO_OPTION);
+
+                if (result == JOptionPane.YES_OPTION) {
+                    updateStatus("Fixing negative salaries...");
+                    int fixedCount = empManager.fixNegativeSalaries();
+
+                    if (fixedCount > 0) {
+                        JOptionPane.showMessageDialog(MainFrame.this,
+                            "Fixed " + fixedCount + " negative salary records.\n" +
+                            "Check console for detailed report.",
+                            "Cleanup Complete", JOptionPane.INFORMATION_MESSAGE);
+                        updateStatus("Fixed " + fixedCount + " negative salary records");
+                        employeePanel.refreshEmployeeList(); // Refresh the display
+                    } else {
+                        JOptionPane.showMessageDialog(MainFrame.this,
+                            "No negative salary records found.",
+                            "Cleanup Complete", JOptionPane.INFORMATION_MESSAGE);
+                        updateStatus("No negative salaries found");
+                    }
+                }
+            }
+        });
+
         stuffItem.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 empManager.doStuff();
                 updateStatus("Stuff done");
             }
         });
-        
+
         toolsMenu.add(refreshItem);
         toolsMenu.add(debugItem);
+        toolsMenu.add(fixSalariesItem);
         toolsMenu.addSeparator();
         toolsMenu.add(stuffItem);
         
@@ -364,29 +394,60 @@ public class MainFrame extends JFrame {
         saveButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 try {
-                    // No input validation
-                    String firstName = firstNameField.getText();
-                    String lastName = lastNameField.getText();
-                    String ssn = ssnField.getText();
-                    double salary = Double.parseDouble(salaryField.getText()); // Could throw exception
-                    String dept = deptField.getText();
-                    String startDate = startDateField.getText();
-                    
-                    boolean success = empManager.addNewEmployee(firstName, lastName, ssn, salary, 
-                                                               dept, startDate, "", "", "", "", 
+                    // Input validation
+                    String firstName = firstNameField.getText().trim();
+                    String lastName = lastNameField.getText().trim();
+                    String ssn = ssnField.getText().trim();
+                    String salaryText = salaryField.getText().trim();
+                    String dept = deptField.getText().trim();
+                    String startDate = startDateField.getText().trim();
+
+                    // Validate required fields
+                    if (firstName.isEmpty() || lastName.isEmpty() || ssn.isEmpty() ||
+                        salaryText.isEmpty() || dept.isEmpty() || startDate.isEmpty()) {
+                        JOptionPane.showMessageDialog(dialog, "All fields are required",
+                                                    "Validation Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    // Parse and validate salary
+                    double salary;
+                    try {
+                        salary = Double.parseDouble(salaryText);
+                    } catch (NumberFormatException nfe) {
+                        JOptionPane.showMessageDialog(dialog, "Invalid salary format. Please enter a valid number.",
+                                                    "Validation Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    // Client-side salary validation
+                    if (salary < 0) {
+                        JOptionPane.showMessageDialog(dialog, "Salary cannot be negative: $" + String.format("%.2f", salary),
+                                                    "Validation Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    if (salary > 10000000) {
+                        JOptionPane.showMessageDialog(dialog, "Salary cannot exceed $10,000,000: $" + String.format("%.2f", salary),
+                                                    "Validation Error", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    boolean success = empManager.addNewEmployee(firstName, lastName, ssn, salary,
+                                                               dept, startDate, "", "", "", "",
                                                                "Employee", false, 0);
-                    
+
                     if (success) {
                         employeePanel.refreshEmployeeList();
                         updateStatus("Employee added: " + firstName + " " + lastName);
                         dialog.dispose();
                     } else {
-                        JOptionPane.showMessageDialog(dialog, "Failed to add employee", 
+                        JOptionPane.showMessageDialog(dialog, "Failed to add employee. Check console for details.",
                                                     "Error", JOptionPane.ERROR_MESSAGE);
                     }
-                    
+
                 } catch (NumberFormatException ex) {
-                    JOptionPane.showMessageDialog(dialog, "Invalid salary format", 
+                    JOptionPane.showMessageDialog(dialog, "Invalid salary format. Please enter a valid number.",
                                                 "Error", JOptionPane.ERROR_MESSAGE);
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(dialog, "Error: " + ex.getMessage(), 

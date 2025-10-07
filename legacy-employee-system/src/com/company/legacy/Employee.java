@@ -57,6 +57,13 @@ public class Employee {
     }
     
     public void setSalary(double newSalary) {
+        // Validate salary before setting
+        if (newSalary < 0) {
+            throw new IllegalArgumentException("Salary cannot be negative: " + newSalary);
+        }
+        if (newSalary > 10000000) {
+            throw new IllegalArgumentException("Salary cannot exceed $10,000,000: " + newSalary);
+        }
         salary = newSalary;
     }
     

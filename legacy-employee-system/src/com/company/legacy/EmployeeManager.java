@@ -171,6 +171,14 @@ public class EmployeeManager {
             return false;
         }
     }
+
+    /**
+     * Fix any existing negative salary records in the database
+     * @return number of records fixed
+     */
+    public int fixNegativeSalaries() {
+        return dbManager.fixNegativeSalaries();
+    }
     
     // Inefficient department lookup
     private int findDepartmentIdByName(String name) {

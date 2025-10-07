@@ -175,12 +175,40 @@ public class DatabaseManager {
         return employees;
     }
     
-    // Poor error handling and no validation
+    // Employee validation and database insertion
     public boolean addEmployee(Employee emp) {
         try {
+            // Validate employee data before database insertion
+            if (emp == null) {
+                System.err.println("Cannot add null employee");
+                return false;
+            }
+
+            // Validate salary at database level as final safeguard
+            if (emp.salary < 0) {
+                System.err.println("Cannot add employee with negative salary: " + emp.salary);
+                return false;
+            }
+
+            if (emp.salary > 10000000) {
+                System.err.println("Cannot add employee with salary exceeding $10M: " + emp.salary);
+                return false;
+            }
+
+            // Validate required fields
+            if (emp.firstName == null || emp.firstName.trim().isEmpty()) {
+                System.err.println("Cannot add employee without first name");
+                return false;
+            }
+
+            if (emp.lastName == null || emp.lastName.trim().isEmpty()) {
+                System.err.println("Cannot add employee without last name");
+                return false;
+            }
+
             String sql = "INSERT INTO employees (first_name, last_name, ssn, salary, hire_date, department_id, status) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?)";
-            
+
             PreparedStatement pstmt = connection.prepareStatement(sql);
             pstmt.setString(1, emp.firstName);
             pstmt.setString(2, emp.lastName);
@@ -189,17 +217,78 @@ public class DatabaseManager {
             pstmt.setDate(5, new java.sql.Date(emp.hire_date.getTime()));
             pstmt.setInt(6, emp.departmentId);
             pstmt.setString(7, emp.status);
-            
+
             int result = pstmt.executeUpdate();
-            
-            // Don't close prepared statement
-            
+
+            // Properly close prepared statement
+            pstmt.close();
+
             return result > 0;
         } catch (Exception e) {
-            return false; // Silent failure
+            System.err.println("Database error adding employee: " + e.getMessage());
+            return false;
         }
     }
-    
+
+    /**
+     * Fix existing negative salary records in the database
+     * @return number of records fixed
+     */
+    public int fixNegativeSalaries() {
+        try {
+            // First, find all employees with negative salaries
+            String selectSql = "SELECT id, first_name, last_name, salary FROM employees WHERE salary < 0";
+            PreparedStatement selectStmt = connection.prepareStatement(selectSql);
+            ResultSet rs = selectStmt.executeQuery();
+
+            int fixedCount = 0;
+            StringBuilder report = new StringBuilder();
+            report.append("=== NEGATIVE SALARY CLEANUP REPORT ===\n");
+
+            while (rs.next()) {
+                int empId = rs.getInt("id");
+                String firstName = rs.getString("first_name");
+                String lastName = rs.getString("last_name");
+                double negativeSalary = rs.getDouble("salary");
+
+                // Convert negative salary to positive (assume data entry error)
+                double correctedSalary = Math.abs(negativeSalary);
+
+                report.append(String.format("Employee %s %s (ID: %d): Fixed salary from $%.2f to $%.2f\n",
+                        firstName, lastName, empId, negativeSalary, correctedSalary));
+
+                // Update the salary to positive value
+                String updateSql = "UPDATE employees SET salary = ? WHERE id = ?";
+                PreparedStatement updateStmt = connection.prepareStatement(updateSql);
+                updateStmt.setDouble(1, correctedSalary);
+                updateStmt.setInt(2, empId);
+
+                int updated = updateStmt.executeUpdate();
+                if (updated > 0) {
+                    fixedCount++;
+                }
+                updateStmt.close();
+            }
+
+            rs.close();
+            selectStmt.close();
+
+            if (fixedCount > 0) {
+                report.append(String.format("\nTotal records fixed: %d\n", fixedCount));
+                report.append("All negative salaries have been converted to positive values.\n");
+                System.out.println(report.toString());
+            } else {
+                System.out.println("No negative salary records found.");
+            }
+
+            return fixedCount;
+
+        } catch (SQLException e) {
+            System.err.println("Error fixing negative salaries: " + e.getMessage());
+            return 0;
+        }
+    }
+
     // N+1 query problem - inefficient database access
     public void loadDepartmentsWithEmployees() {
         try {
