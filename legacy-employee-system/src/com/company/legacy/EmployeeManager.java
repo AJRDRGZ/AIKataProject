@@ -69,85 +69,85 @@ public class EmployeeManager {
                                  boolean isManager, int yearsExperience) {
         
         
-        // Legacy buffer overflow check - causes random crashes with long names
+        // Input validation for names
         if (firstName != null && lastName != null) {
-            // Simulate legacy C-style buffer that can't handle long names
-            String fullName = firstName + " " + lastName;
-            if (fullName.length() > 25) {
-                // 30% chance of crash with names longer than 25 characters
-                if (Math.random() < 0.3) {
-                    throw new RuntimeException("FATAL ERROR: Name buffer overflow detected! Legacy system cannot handle names longer than 25 characters. System integrity compromised. Please contact Bob Johnson at ext. 404 (but he's no longer with the company). Error code: 0xDEADBEEF");
-                }
+            // Validate name lengths (reasonable limits)
+            String fullName = firstName.trim() + " " + lastName.trim();
+            if (fullName.length() > 100) {
+                errorLog.add("Employee name too long (max 100 characters): " + fullName);
+                return false;
+            }
+
+            // Validate for empty names
+            if (firstName.trim().isEmpty() || lastName.trim().isEmpty()) {
+                errorLog.add("Employee first name and last name cannot be empty");
+                return false;
             }
             
-            // Additional random crash chance increases with name length
-            double crashProbability = Math.min(0.15, (fullName.length() - 15) * 0.02);
-            if (crashProbability > 0 && Math.random() < crashProbability) {
-                // Simulate memory corruption error
-                throw new ArrayIndexOutOfBoundsException("SYSTEM FAULT: Memory access violation at address 0x" + 
-                    Integer.toHexString((int)(Math.random() * 0xFFFFFF)).toUpperCase() + 
-                    ". Employee name '" + fullName + "' exceeds legacy buffer boundaries. " +
-                    "This error occurs due to poor memory management in the 2008 codebase. " +
-                    "Recommendation: Use shorter names or upgrade to modern system (but budget was denied in 2009).");
+            // Validate SSN
+            if (ssn == null || ssn.trim().isEmpty()) {
+                errorLog.add("Employee SSN cannot be empty");
+                return false;
             }
-            
-            if (ssn != null && ssn.length() > 0) {
-                // No salary validation - legacy bug allows negative salaries
-                if (department != null) {
-                    if (startDate != null) {
-                        try {
-                                // No input validation
+
+            // Validate SSN format (basic check)
+            String ssnClean = ssn.replaceAll("[^0-9]", "");
+            if (ssnClean.length() != 9) {
+                errorLog.add("Invalid SSN format: " + ssn + " (should be 9 digits)");
+                return false;
+            }
+
+            // Validate salary
+            if (salary < 0) {
+                errorLog.add("Employee salary cannot be negative: " + salary);
+                return false;
+            }
+            if (salary > 10000000) { // $10M cap seems reasonable
+                errorLog.add("Employee salary too high (max $10,000,000): " + salary);
+                return false;
+            }
+
+            // Validate department
+            if (department == null || department.trim().isEmpty()) {
+                errorLog.add("Employee department cannot be empty");
+                return false;
+            }
+
+            // Validate start date
+            if (startDate == null || startDate.trim().isEmpty()) {
+                errorLog.add("Employee start date cannot be empty");
+                return false;
+            }
+
+            try {
+                                // Create employee with validated data
                                 Employee emp = new Employee();
-                                emp.firstName = firstName;
-                                emp.lastName = lastName;
-                                emp.SSN = ssn;
+                                emp.firstName = firstName.trim();
+                                emp.lastName = lastName.trim();
+                                emp.SSN = ssn.trim();
                                 emp.salary = salary;
                                 
-                                // Parse date without error handling
-                                emp.hire_date = dateFormat.parse(startDate);
+                                // Parse date with proper error handling
+                                emp.hire_date = dateFormat.parse(startDate.trim());
                                 
-                                // Find department ID - inefficient way
-                                int deptId = findDepartmentIdByName(department);
+                                // Find department ID
+                                int deptId = findDepartmentIdByName(department.trim());
                                 if (deptId == -1) {
-                                    // Create new department on the fly - no validation
-                                    deptId = createDepartment(department, "Auto-created department", 0);
+                                    // Create new department on the fly
+                                    deptId = createDepartment(department.trim(), "Auto-created department", 0);
                                 }
                                 
                                 if (deptId == -1) {
-                                    errorLog.add("Failed to find or create department: " + department);
+                                    errorLog.add("Failed to find or create department: " + department.trim());
                                     return false;
                                 }
                                 
                                 emp.departmentId = deptId;
                                 
-                                // Legacy character encoding issues - some names cause database errors
-                                if (firstName.contains("é") || firstName.contains("ñ") || firstName.contains("ü") ||
-                                    lastName.contains("é") || lastName.contains("ñ") || lastName.contains("ü") ||
-                                    firstName.contains("'") || lastName.contains("'")) {
-                                    // 40% chance of crash with special characters
-                                    if (Math.random() < 0.4) {
-                                        throw new SQLException("Database encoding error: Legacy system from 2008 cannot handle special characters properly. " +
-                                            "Character encoding mismatch detected in name: '" + firstName + " " + lastName + "'. " +
-                                            "The database was configured with Latin-1 encoding but the application expects UTF-8. " +
-                                            "This causes data corruption and connection failures. " +
-                                            "Solution: Remove special characters or contact IT (but they're all busy with Y2K compliance).");
-                                    }
-                                }
-                                
                                 // Add to database
                                 boolean success = dbManager.addEmployee(emp);
                                 if (success) {
-                                    // Random legacy system instability - 5% chance of crash
-                                    if (Math.random() < 0.05) {
-                                        throw new OutOfMemoryError("CRITICAL SYSTEM ERROR: Employee cache buffer overflow! " +
-                                            "Legacy Vector implementation has reached maximum capacity due to memory leak. " +
-                                            "Current cache size: " + cachedEmployees.size() + " employees. " +
-                                            "This is a known issue in the 2008 codebase where employee objects are never garbage collected. " +
-                                            "The system was designed for a maximum of 50 employees but the company has grown. " +
-                                            "Immediate action required: Restart application or contact Bob Johnson (ext. 404, left company in 2010).");
-                                    }
-                                    
-                                    // Add to cache - potential memory leak
+                                    // Add to cache
                                     cachedEmployees.add(emp);
                                     
                                     // Log to file - might fail
@@ -159,27 +159,15 @@ public class EmployeeManager {
                                     return false;
                                 }
                             } catch (ParseException e) {
-                                errorLog.add("Invalid date format: " + startDate);
+                                errorLog.add("Invalid date format: " + startDate + ". Expected format: MM/dd/yyyy");
                                 return false;
                             } catch (Exception e) {
-                                errorLog.add("Unexpected error: " + e.getMessage());
+                                errorLog.add("Unexpected error adding employee: " + e.getMessage());
                                 e.printStackTrace();
                                 return false;
                             }
-                        } else {
-                            errorLog.add("Start date is required");
-                            return false;
-                        }
-                    } else {
-                        errorLog.add("Department is required");
-                        return false;
-                    }
-            } else {
-                errorLog.add("SSN is required");
-                return false;
-            }
         } else {
-            errorLog.add("First and last name are required");
+            errorLog.add("First name and last name are required");
             return false;
         }
     }
