@@ -303,53 +303,59 @@ public class EmployeeManager {
     // Search method with multiple issues
     public ArrayList<Employee> searchEmployees(String searchTerm, String searchType) {
         ArrayList<Employee> results = new ArrayList<Employee>();
-        
+
         if (searchTerm == null || searchTerm.trim().length() == 0) {
             return results; // Return empty list for empty search
         }
-        
+
         try {
             Connection conn = DriverManager.getConnection("jdbc:h2:./data/employees", "sa", "");
-            Statement stmt = conn.createStatement();
-            String query = "";
-            
+            PreparedStatement pstmt = null;
+
             // Switch without default case
             switch (searchType) {
                 case "name":
-                    // SQL injection vulnerability
-                    query = "SELECT * FROM employees WHERE first_name LIKE '%" + searchTerm + 
-                           "%' OR last_name LIKE '%" + searchTerm + "%'";
+                    // Fixed: Use prepared statement to prevent SQL injection
+                    String nameQuery = "SELECT * FROM employees WHERE first_name LIKE ? OR last_name LIKE ?";
+                    pstmt = conn.prepareStatement(nameQuery);
+                    pstmt.setString(1, "%" + searchTerm + "%");
+                    pstmt.setString(2, "%" + searchTerm + "%");
                     break;
                 case "ssn":
-                    query = "SELECT * FROM employees WHERE ssn = '" + searchTerm + "'";
+                    String ssnQuery = "SELECT * FROM employees WHERE ssn = ?";
+                    pstmt = conn.prepareStatement(ssnQuery);
+                    pstmt.setString(1, searchTerm);
                     break;
                 case "department":
-                    query = "SELECT e.* FROM employees e JOIN departments d ON e.department_id = d.id " +
-                           "WHERE d.name = '" + searchTerm + "'";
+                    String deptQuery = "SELECT e.* FROM employees e JOIN departments d ON e.department_id = d.id WHERE d.name = ?";
+                    pstmt = conn.prepareStatement(deptQuery);
+                    pstmt.setString(1, searchTerm);
                     break;
             }
-            
-            ResultSet rs = stmt.executeQuery(query);
-            
-            while (rs.next()) {
-                Employee emp = new Employee();
-                emp.employee_id = rs.getInt("id");
-                emp.firstName = rs.getString("first_name");
-                emp.lastName = rs.getString("last_name");
-                emp.SSN = rs.getString("ssn");
-                emp.salary = rs.getDouble("salary");
-                emp.hire_date = rs.getDate("hire_date");
-                emp.departmentId = rs.getInt("department_id");
-                emp.status = rs.getString("status");
-                
-                results.add(emp);
+
+            if (pstmt != null) {
+                ResultSet rs = pstmt.executeQuery();
+
+                while (rs.next()) {
+                    Employee emp = new Employee();
+                    emp.employee_id = rs.getInt("id");
+                    emp.firstName = rs.getString("first_name");
+                    emp.lastName = rs.getString("last_name");
+                    emp.SSN = rs.getString("ssn");
+                    emp.salary = rs.getDouble("salary");
+                    emp.hire_date = rs.getDate("hire_date");
+                    emp.departmentId = rs.getInt("department_id");
+                    emp.status = rs.getString("status");
+
+                    results.add(emp);
+                }
             }
-            
-            
+
+
         } catch (Exception e) {
             errorLog.add("Search failed: " + e.getMessage());
         }
-        
+
         return results;
     }
     
