@@ -151,14 +151,14 @@ public class DataMasking {
             return false;
         }
 
-        // Only admin can view full SSN
+        // Only admin can view full SSN (case-insensitive)
         if ("ssn".equalsIgnoreCase(dataType)) {
-            return "admin".equals(username);
+            return "admin".equalsIgnoreCase(username);
         }
 
-        // HR and admin can view salaries
+        // HR and admin can view salaries (case-insensitive)
         if ("salary".equalsIgnoreCase(dataType)) {
-            return "admin".equals(username) || "hr".equals(username);
+            return "admin".equalsIgnoreCase(username) || "hr".equalsIgnoreCase(username);
         }
 
         return false;

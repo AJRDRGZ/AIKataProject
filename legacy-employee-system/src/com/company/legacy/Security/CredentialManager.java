@@ -99,8 +99,29 @@ public class CredentialManager {
             return false;
         }
 
-        String storedPassword = getCredential("user." + username + ".password");
+        // Make username case-insensitive for credential lookup
+        String normalizedUsername = username.toLowerCase().trim();
+        String storedPassword = getCredential("user." + normalizedUsername + ".password");
         return password.equals(storedPassword);
+    }
+
+    /**
+     * Check if a username exists (case-insensitive)
+     */
+    public boolean userExists(String username) {
+        if (username == null) {
+            return false;
+        }
+
+        String normalizedUsername = username.toLowerCase().trim();
+        String[] validUsernames = getValidUsernames();
+
+        for (String validUser : validUsernames) {
+            if (validUser.toLowerCase().trim().equals(normalizedUsername)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

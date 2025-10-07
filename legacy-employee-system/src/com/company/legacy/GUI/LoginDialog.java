@@ -104,20 +104,22 @@ public class LoginDialog extends JDialog {
         // Clear password field immediately for security (good practice)
         passwordField.setText("");
         
-        // Validate credentials - very insecure method
+        // Validate credentials with better error messages
         if (isValidUser(username, password)) {
             // Successful login
             dispose();
-            
+
             // Show main application window
             SwingUtilities.invokeLater(new Runnable() {
                 public void run() {
                     try {
-                        MainFrame mainFrame = new MainFrame(username);
+                        // Pass normalized username for consistency
+                        String normalizedUsername = username.toLowerCase().trim();
+                        MainFrame mainFrame = new MainFrame(normalizedUsername);
                         mainFrame.setVisible(true);
                     } catch (Exception e) {
                         // Poor error handling
-                        JOptionPane.showMessageDialog(null, 
+                        JOptionPane.showMessageDialog(null,
                             "Error opening main window: " + e.getMessage(),
                             "Error", JOptionPane.ERROR_MESSAGE);
                         System.exit(1);
@@ -125,17 +127,53 @@ public class LoginDialog extends JDialog {
                 }
             });
         } else {
-            // Failed login
+            // Failed login - provide specific error message
+            String errorMessage = getLoginErrorMessage(username, password);
             JOptionPane.showMessageDialog(this,
-                "Invalid credentials",
+                errorMessage,
                 "Login Failed", JOptionPane.ERROR_MESSAGE);
-                
-            // Clear fields and focus username
-            usernameField.setText("");
+
+            // Clear password field and focus username
+            passwordField.setText("");
             usernameField.requestFocus();
         }
     }
     
+    /**
+     * Get specific error message for login failure
+     */
+    private String getLoginErrorMessage(String username, String password) {
+        if (username == null || username.trim().isEmpty()) {
+            return "Please enter a username.";
+        }
+
+        if (password == null || password.isEmpty()) {
+            return "Please enter a password.";
+        }
+
+        // Check if username exists (case-insensitive)
+        if (credentialManager.userExists(username)) {
+            return "Invalid password for user '" + username.trim() + "'.";
+        } else {
+            // Username doesn't exist - suggest valid usernames
+            String[] validUsernames = credentialManager.getValidUsernames();
+            if (validUsernames.length > 0) {
+                StringBuilder suggestion = new StringBuilder("Username '" + username.trim() + "' not found.\n");
+                suggestion.append("Valid usernames are: ");
+                for (int i = 0; i < validUsernames.length; i++) {
+                    suggestion.append(validUsernames[i]);
+                    if (i < validUsernames.length - 1) {
+                        suggestion.append(", ");
+                    }
+                }
+                suggestion.append("\n(Note: usernames are case-insensitive)");
+                return suggestion.toString();
+            } else {
+                return "Username '" + username.trim() + "' not found.";
+            }
+        }
+    }
+
     // SECURITY FIX: Secure validation using encrypted credentials
     private boolean isValidUser(String username, String password) {
         if (username == null || password == null) {
