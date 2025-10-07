@@ -1,0 +1,46 @@
+# Security - CRITICAL: Never commit encrypted credentials or keys
+config/credentials.encrypted
+*.key
+*.pem
+
+# Sensitive data
+*.log
+*.bak
+data/
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Compiled class files
+*.class
+bin/
+out/
+build/
+
+# Package files
+*.jar
+*.war
+*.ear
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+logs/

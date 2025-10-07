@@ -1,42 +1,46 @@
 /**
  * Login Dialog for Employee Management System
  * Copyright (c) 2009 LegacyCorp Inc.
- * 
- * Simple login form with hardcoded credentials
- * TODO: Implement proper authentication with database
- * 
+ *
+ * Secure login form with encrypted credentials
+ * FIXED: Security audit violation - credentials now encrypted
+ *
  * @author Bob Johnson
+ * @author Security Team (2025 update)
  */
 package com.company.legacy.GUI;
 
-// import com.company.legacy.Main; // Removed to avoid circular dependency
+import com.company.legacy.Security.CredentialManager;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 
 public class LoginDialog extends JDialog {
-    
+
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JButton loginButton;
     private JButton cancelButton;
-    
-    // More hardcoded credentials
-    private final String[] VALID_USERS = {"admin", "manager", "hr"};
-    private final String[] VALID_PASSWORDS = {"password123", "manager456", "hr789"};
+
+    // SECURITY FIX: Removed hardcoded credentials
+    // Credentials now stored encrypted in config/credentials.encrypted
+    private final CredentialManager credentialManager;
     
     public LoginDialog() {
         super((Frame)null, "Employee Management System - Login", true);
-        
+
+        // Initialize credential manager
+        credentialManager = CredentialManager.getInstance();
+
         initializeComponents();
         layoutComponents();
         addEventListeners();
-        
+
         setSize(300, 150);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         setResizable(false);
-        
+
         // Focus on username field
         usernameField.requestFocus();
     }
@@ -132,24 +136,13 @@ public class LoginDialog extends JDialog {
         }
     }
     
-    // Very insecure validation method
+    // SECURITY FIX: Secure validation using encrypted credentials
     private boolean isValidUser(String username, String password) {
         if (username == null || password == null) {
             return false;
         }
-        
-        // Check against hardcoded arrays - terrible security
-        for (int i = 0; i < VALID_USERS.length; i++) {
-            if (VALID_USERS[i].equals(username) && VALID_PASSWORDS[i].equals(password)) {
-                return true;
-            }
-        }
-        
-        // Also check the main hardcoded credentials (duplicated to avoid circular dependency)
-        if ("admin".equals(username) && "password123".equals(password)) {
-            return true;
-        }
-        
-        return false;
+
+        // Validate against encrypted credentials
+        return credentialManager.validateCredentials(username, password);
     }
 }

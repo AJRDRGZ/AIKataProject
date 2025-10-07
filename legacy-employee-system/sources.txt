@@ -1,0 +1,15 @@
+src/com/company/legacy/DatabaseManager.java
+src/com/company/legacy/Security/CredentialSetup.java
+src/com/company/legacy/Security/CredentialEncryptor.java
+src/com/company/legacy/Security/CredentialManager.java
+src/com/company/legacy/Department.java
+src/com/company/legacy/Utils/FileHelper.java
+src/com/company/legacy/Utils/Calculator.java
+src/com/company/legacy/EmployeeManager.java
+src/com/company/legacy/Main.java
+src/com/company/legacy/GUI/EmployeePanel.java
+src/com/company/legacy/GUI/LoginDialog.java
+src/com/company/legacy/GUI/MainFrame.java
+src/com/company/legacy/GUI/DepartmentPanel.java
+src/com/company/legacy/Employee.java
+src/com/company/legacy/Reports/PayrollReport.java

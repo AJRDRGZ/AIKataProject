@@ -1,11 +1,11 @@
 /**
  * Employee Management System
  * Copyright (c) 2009 LegacyCorp Inc.
- * 
+ *
  * Main entry point for the application
- * 
+ *
  * @author Bob Johnson (left company 2011)
- * @version 1.0
+ * @version 2.0 - Security update
  * @deprecated This system needs major refactoring - TODO: migrate to Spring Boot
  */
 package com.company.legacy;
@@ -16,10 +16,9 @@ import javax.swing.*;
 import java.util.Date;
 
 public class Main {
-    
-    // TODO: Move this to configuration file - Bob 2009
-    public static String ADMIN_USER = "admin";
-    public static String ADMIN_PASS = "password123";
+
+    // SECURITY FIX: Removed hardcoded credentials
+    // Credentials now stored encrypted in config/credentials.encrypted
     
     public static void main(String[] args) {
         System.out.println("Employee Management System v1.0");
