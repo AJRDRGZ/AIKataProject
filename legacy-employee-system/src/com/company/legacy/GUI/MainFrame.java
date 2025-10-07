@@ -58,12 +58,12 @@ public class MainFrame extends JFrame {
     
     private void initializeComponents() {
         mainTabbedPane = new JTabbedPane();
-        employeePanel = new EmployeePanel(empManager);
+        employeePanel = new EmployeePanel(empManager, currentUser); // Pass username for SSN masking
         departmentPanel = new DepartmentPanel(empManager);
         statusArea = new JTextArea(5, 50);
         statusArea.setEditable(false);
         statusArea.setBackground(Color.LIGHT_GRAY);
-        
+
         statusLabel = new JLabel("Ready");
     }
     

@@ -1,12 +1,15 @@
 /**
  * Employee entity class
  * Copyright (c) 2009 LegacyCorp Inc.
- * 
+ *
  * Represents an employee in the system
  * WARNING: This class has grown too large, needs refactoring
+ *
+ * SECURITY UPDATE 2025: Added GDPR-compliant SSN masking
  */
 package com.company.legacy;
 
+import com.company.legacy.Security.DataMasking;
 import java.util.Date;
 import java.util.Vector;
 
@@ -96,13 +99,13 @@ public class Employee {
         return false;
     }
     
-    // Deprecated toString with poor formatting
+    // SECURITY FIX: toString with masked SSN for GDPR compliance
     public String toString() {
         return "Employee{" +
                 "employee_id=" + employee_id +
                 ", firstName='" + firstName + '\'' +
                 ", lastName='" + lastName + '\'' +
-                ", SSN='" + SSN + '\'' +
+                ", SSN='" + getMaskedSSN() + '\'' +
                 ", salary=" + salary +
                 ", hire_date=" + hire_date +
                 ", departmentId=" + departmentId +
@@ -120,4 +123,24 @@ public class Employee {
     public int getDepartmentId() { return departmentId; }
     public String getStatus() { return status; }
     public Vector<String> getSkills() { return skills; }
+
+    /**
+     * GDPR/Privacy Compliance: Get masked SSN for display
+     * Only shows last 4 digits: ***-**-6789
+     *
+     * @return Masked SSN
+     */
+    public String getMaskedSSN() {
+        return DataMasking.maskSSN(SSN);
+    }
+
+    /**
+     * GDPR/Privacy Compliance: Get SSN based on user permissions
+     *
+     * @param username Current user viewing the data
+     * @return Full or masked SSN based on permissions
+     */
+    public String getSSNForDisplay(String username) {
+        return DataMasking.getSSNForDisplay(SSN, username);
+    }
 }

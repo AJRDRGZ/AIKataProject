@@ -1,13 +1,15 @@
 /**
  * Payroll Report Generator
  * Copyright (c) 2009 LegacyCorp Inc.
- * 
+ *
  * Generates various payroll reports for management
  * WARNING: Blocks UI thread and has performance issues
- * 
+ *
  * @author Mike Chen (confused about requirements)
- * @version 1.0
+ * @version 2.0 - GDPR Compliance Update
  * @deprecated Needs major refactoring for better performance
+ *
+ * SECURITY UPDATE 2025: SSN masking for GDPR/privacy compliance
  */
 package com.company.legacy.Reports;
 
@@ -15,6 +17,7 @@ import com.company.legacy.*;
 import com.company.legacy.Utils.*;
 import com.company.legacy.EmployeeManager;
 import com.company.legacy.Employee;
+import com.company.legacy.Security.DataMasking;
 import java.util.*;
 import java.text.*;
 import java.io.*;
@@ -165,12 +168,13 @@ public class PayrollReport {
     
     /**
      * Write individual employee details
+     * SECURITY FIX: SSN now masked for GDPR/privacy compliance
      */
     private void writeEmployeeDetail(PrintWriter writer, Employee emp, PayrollDetail detail) {
         writer.println("Employee: " + detail.employeeName + " (ID: " + detail.employeeId + ")");
         writer.println("Department: " + getDepartmentName(emp.departmentId));
         writer.println("Hire Date: " + dateFormat.format(emp.hire_date));
-        writer.println("SSN: " + emp.SSN); // Printing SSN in report - security issue
+        writer.println("SSN: " + emp.getMaskedSSN()); // SECURITY FIX: Masked SSN for GDPR compliance
         writer.println();
         
         writer.println("GROSS SALARY:      " + currencyFormat.format(detail.grossSalary));

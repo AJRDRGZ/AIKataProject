@@ -1,11 +1,14 @@
 /**
  * Employee Panel for displaying and managing employees
  * Copyright (c) 2009 LegacyCorp Inc.
- * 
+ *
  * Contains employee list and management functions
  * Uses outdated Swing patterns and inefficient data handling
- * 
+ *
  * @author Bob Johnson
+ * @version 2.0 - GDPR Compliance Update
+ *
+ * SECURITY UPDATE 2025: SSN masking for privacy compliance
  */
 package com.company.legacy.GUI;
 
@@ -19,6 +22,8 @@ import java.util.ArrayList;
 import java.util.Vector;
 
 public class EmployeePanel extends JPanel {
+
+    private String currentUsername; // Track logged-in user for permission checks
     
     private EmployeeManager empManager;
     private JTable employeeTable;
@@ -35,12 +40,17 @@ public class EmployeePanel extends JPanel {
     };
     
     public EmployeePanel(EmployeeManager manager) {
+        this(manager, "guest"); // Default to guest user
+    }
+
+    public EmployeePanel(EmployeeManager manager, String username) {
         this.empManager = manager;
-        
+        this.currentUsername = username;
+
         initializeComponents();
         layoutComponents();
         addEventListeners();
-        
+
         // Load initial data on UI thread (bad practice)
         refreshEmployeeList();
     }
@@ -160,13 +170,14 @@ public class EmployeePanel extends JPanel {
     }
     
     // Inefficient data loading
+    // SECURITY FIX: SSN now masked for GDPR compliance
     public void refreshEmployeeList() {
         // Clear existing data
         tableModel.setRowCount(0);
-        
+
         // Get all employees - this could be thousands of records
         ArrayList<Employee> employees = empManager.getAllEmployees();
-        
+
         // Add each employee to table - inefficient for large datasets
         for (Employee emp : employees) {
             if (emp != null) {
@@ -174,16 +185,16 @@ public class EmployeePanel extends JPanel {
                 rowData[0] = emp.employee_id;
                 rowData[1] = emp.firstName;
                 rowData[2] = emp.lastName;
-                rowData[3] = emp.SSN; // Displaying SSN - security issue
+                rowData[3] = emp.getSSNForDisplay(currentUsername); // SECURITY FIX: Masked SSN for GDPR
                 rowData[4] = String.format("$%.2f", emp.salary);
                 rowData[5] = getDepartmentName(emp.departmentId);
                 rowData[6] = emp.status;
                 rowData[7] = emp.hire_date != null ? emp.hire_date.toString() : "";
-                
+
                 tableModel.addRow(rowData);
             }
         }
-        
+
         // Update UI
         tableModel.fireTableDataChanged();
     }
@@ -210,12 +221,12 @@ public class EmployeePanel extends JPanel {
             rowData[0] = emp.employee_id;
             rowData[1] = emp.firstName;
             rowData[2] = emp.lastName;
-            rowData[3] = emp.SSN;
+            rowData[3] = emp.getSSNForDisplay(currentUsername); // SECURITY FIX: Masked SSN
             rowData[4] = String.format("$%.2f", emp.salary);
             rowData[5] = getDepartmentName(emp.departmentId);
             rowData[6] = emp.status;
             rowData[7] = emp.hire_date != null ? emp.hire_date.toString() : "";
-            
+
             tableModel.addRow(rowData);
         }
         
